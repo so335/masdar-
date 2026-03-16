@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي طالبات مدرسة المعرفة الثانوية</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 90%; max-width: 650px; text-align: center; border: 2px solid #3498db; }
+        h1 { color: #2c3e50; font-size: 28px; margin-bottom: 5px; }
+        .credit { font-weight: bold; color: #d35400; font-size: 18px; margin-bottom: 25px; }
+        input[type="text"] { padding: 12px; width: 85%; border: 2px solid #bdc3c7; border-radius: 8px; margin-bottom: 20px; font-size: 18px; outline: none; }
+        button { background-color: #27ae60; color: white; border: none; padding: 15px 30px; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; transition: transform 0.2s; }
+        button:hover { transform: scale(1.05); background-color: #219150; }
+        .quiz-area { display: none; }
+        .option-btn { display: block; width: 100%; margin: 12px 0; background-color: #f8f9f9; color: #2c3e50; text-align: right; padding: 18px; border: 2px solid #ecf0f1; border-radius: 10px; font-size: 17px; cursor: pointer; transition: all 0.3s; }
+        .option-btn:hover { background-color: #ebf5fb; border-color: #3498db; }
+        .feedback { margin-top: 20px; padding: 20px; border-radius: 10px; display: none; line-height: 1.6; }
+        .correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .wrong { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .explanation-title { font-weight: bold; text-decoration: underline; margin-bottom: 5px; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- شاشة البداية -->
+    <div id="start-screen">
+        <h1>تحدي طالبات مدرسة المعرفة الثانوية</h1>
+        <p class="credit">إعداد: أ. سوزان كليب</p>
+        <p style="font-size: 18px;">أهلاً بكِ في تحدي المصادر القياسية! تفضلي بكتابة اسمكِ:</p>
+        <input type="text" id="studentName" placeholder="اسم الطالبة المبدعة...">
+        <br>
+        <button onclick="startQuiz()">ابدئي التحدي الآن</button>
+    </div>
+
+    <!-- شاشة التحدي -->
+    <div id="quiz-screen" class="quiz-area">
+        <h3 id="question-text" style="color: #2980b9; font-size: 22px;"></h3>
+        <div id="options-container"></div>
+        <div id="feedback-box" class="feedback"></div>
+        <br>
+        <button id="next-btn" style="display:none;" onclick="loadNextQuestion()">السؤال التالي ⮕</button>
+    </div>
+
+    <!-- شاشة النتيجة والتعزيز -->
+    <div id="result-screen" class="quiz-area">
+        <h2 id="congrats-text" style="color: #2c3e50;"></h2>
+        <p id="final-score" style="font-size: 22px;"></p>
+        <div id="reinforcement-msg" style="padding: 20px; border-radius: 10px; font-size: 22px; font-weight: bold;"></div>
+        <br>
+        <button onclick="location.reload()">خوض التحدي مرة أخرى</button>
+    </div>
+</div>
+
+<script>
+    // أمثلة مشابهة للمصادر (أفعال ثلاثية مزيدة ورباعية مجردة ومزيدة) [1, 2]
+    const questions = [
+        {
+            q: "ما هو المصدر الصحيح للفعل (أرْشَدَ)؟",
+            options: ["رشاد", "إرشاد", "ترشيد"],
+            correct: 1,
+            explanation: "الفعل (أرشد) على وزن (أفعلَ)، والمصادر القياسية لهذا الوزن تأتي على (إفعال) مثل إكرام وإعلام [1]."
+        },
+        {
+            q: "حددي مصدر الفعل (نَسَّقَ):",
+            options: ["تنسيق", "تنسُّق", "انساك"],
+            correct: 0,
+            explanation: "الفعل (نسّق) مضعف الوسط على وزن (فعَّل)، لذا يكون مصدره على وزن (تفعيل) [1]."
+        },
+        {
+            q: "المصدر (زخرفة) مشتق من الفعل الرباعي المجرد:",
+            options: ["تزخرف", "زخرَفَ", "زاجر"],
+            correct: 1,
+            explanation: "الأفعال الرباعية المجردة (فعلل) مثل (زخرف) و(دحرج) يكون مصدرها على وزن (فعللة) [1]."
+        },
+        {
+            q: "ما هو وزن مصدر الفعل (استخرج)؟",
+            options: ["انفعال", "تفاعل", "استفعال"],
+            correct: 2,
+            explanation: "الفعل (استخرج) هو ثلاثي مزيد بثلاثة أحرف (استفعل)، ومصدره القياسي هو (استفعال) [1]."
+        },
+        {
+            q: "الفعل (تزلزلَ) هو رباعي مزيد بحرف، فما مصدره؟",
+            options: ["زلزلة", "تزلزُل", "زلزال"],
+            correct: 1,
+            explanation: "الفعل الرباعي المزيد بحرف (تفعْلل) مثل (تزلزل) و(تقلقل) يكون مصدره على وزن (تفعْلُل) [1]."
+        }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let studentName = "";
+
+    function startQuiz() {
+        studentName = document.getElementById('studentName').value;
+        if (!studentName.trim()) {
+            alert("عزيزتي الطالبة، يرجى كتابة اسمكِ أولاً.");
+            return;
+        }
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadNextQuestion();
+    }
+
+    function loadNextQuestion() {
+        if (currentQuestion >= questions.length) {
+            showResults();
+            return;
+        }
+
+        const qData = questions[currentQuestion];
+        document.getElementById('question-text').innerText = `السؤال (${currentQuestion + 1}): ${qData.q}`;
+        const optionsDiv = document.getElementById('options-container');
+        optionsDiv.innerHTML = "";
+        document.getElementById('feedback-box').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+
+        qData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        const qData = questions[currentQuestion];
+        const feedbackBox = document.getElementById('feedback-box');
+        const optionsButtons = document.querySelectorAll('.option-btn');
+        
+        optionsButtons.forEach(btn => btn.disabled = true);
+        feedbackBox.style.display = 'block';
+
+        if (selected === qData.correct) {
+            score++;
+            feedbackBox.className = 'feedback correct';
+            feedbackBox.innerHTML = "✨ رائعة! إجابتكِ صحيحة وموفقة.";
+        } else {
+            feedbackBox.className = 'feedback wrong';
+            feedbackBox.innerHTML = `<span class="explanation-title">تغذية راجعة:</span> الإجابة غير دقيقة. ${qData.explanation}`;
+        }
+
+        document.getElementById('next-btn').style.display = 'inline-block';
+        currentQuestion++;
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('congrats-text').innerText = `أنهيتِ التحدي يا ${studentName}!`;
+        document.getElementById('final-score').innerText = `النتيجة: لقد أحرزتِ ${score} من ${questions.length}`;
+        
+        const reinforcementDiv = document.getElementById('reinforcement-msg');
+        const percent = (score / questions.length) * 100;
+
+        if (percent === 100) {
+            reinforcementDiv.style.color = "#155724";
+            reinforcementDiv.style.backgroundColor = "#d4edda";
+            reinforcementDiv.innerText = "🏆 وسام التميز! أنتِ فخر لمدرسة المعرفة، ذكاؤكِ اللغوي باهر!";
+        } else if (percent >= 80) {
+            reinforcementDiv.style.color = "#0c5460";
+            reinforcementDiv.style.backgroundColor = "#d1ecf1";
+            reinforcementDiv.innerText = "🌟 أداء متميز جداً! أنتِ قريبة جداً من القمة، استمري في تألقكِ.";
+        } else if (percent >= 60) {
+            reinforcementDiv.style.color = "#856404";
+            reinforcementDiv.style.backgroundColor = "#fff3cd";
+            reinforcementDiv.innerText = "👍 نتيجة جيدة! لديكِ مهارات طيبة، وبمزيد من المراجعة ستكونين الأفضل.";
+        } else {
+            reinforcementDiv.style.color = "#721c24";
+            reinforcementDiv.style.backgroundColor = "#f8d7da";
+            reinforcementDiv.innerText = "📝 محاولة تستحق التقدير. راجعي أوزان المصادر القياسية [1] وحاولي مجدداً، فنحن نثق بقدرتكِ.";
+        }
+    }
+</script>
+
+</body>
+</html>
